@@ -1,1098 +1,435 @@
-
+/*
+ * Portfolio behaviour: theme, navigation, reveal, avatar, assistant.
+ * Plain ES2017, no dependencies. All dynamic text uses textContent.
+ */
 (function () {
   "use strict";
 
-  /* ==================================================
-     MOBILE NAVIGATION
-  ================================================== */
+  var doc = document;
+  var root = doc.documentElement;
+  var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-  var hamburger = document.getElementById("hamburger");
-  var mobileNav = document.getElementById("mobile-nav");
-
-  function closeMobileNav() {
-    if (!hamburger || !mobileNav) return;
-
-    hamburger.classList.remove("is-active");
-    mobileNav.classList.remove("is-active");
-    hamburger.setAttribute("aria-expanded", "false");
+  function $(id) {
+    return doc.getElementById(id);
   }
 
-  if (hamburger && mobileNav) {
-    hamburger.addEventListener("click", function () {
-      var isOpen = hamburger.classList.toggle("is-active");
+  /* ---------------- Footer year ---------------- */
+  var yearEl = $("year");
+  if (yearEl) yearEl.textContent = String(new Date().getFullYear());
 
-      mobileNav.classList.toggle("is-active", isOpen);
-      hamburger.setAttribute("aria-expanded", String(isOpen));
-    });
+  /* ---------------- Theme ---------------- */
+  var themeToggle = $("theme-toggle");
+  var themeMeta = doc.querySelector('meta[name="theme-color"]');
 
-    mobileNav.querySelectorAll("a").forEach(function (link) {
-      link.addEventListener("click", closeMobileNav);
-    });
+  function applyTheme(theme) {
+    root.setAttribute("data-theme", theme);
+    if (themeToggle) {
+      themeToggle.setAttribute("aria-label", theme === "dark" ? "Switch to light theme" : "Switch to dark theme");
+    }
+    if (themeMeta) themeMeta.setAttribute("content", theme === "dark" ? "#09090b" : "#fafafa");
+  }
 
-    document.addEventListener("keydown", function (e) {
-      if (e.key === "Escape") {
-        closeMobileNav();
+  applyTheme(root.getAttribute("data-theme") === "light" ? "light" : "dark");
+
+  if (themeToggle) {
+    themeToggle.addEventListener("click", function () {
+      var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      applyTheme(next);
+      try {
+        window.localStorage.setItem("theme", next);
+      } catch (e) {
+        /* storage blocked: theme still applies for this visit */
       }
     });
   }
 
-  /* ==================================================
-     SCROLL REVEAL
-  ================================================== */
+  /* ---------------- Mobile navigation ---------------- */
+  var menuButton = $("menu-button");
+  var mobileNav = $("mobile-nav");
 
-  var revealTargets = document.querySelectorAll(".reveal");
+  function setMenu(open, returnFocus) {
+    if (!menuButton || !mobileNav) return;
+    mobileNav.hidden = !open;
+    menuButton.setAttribute("aria-expanded", String(open));
+    menuButton.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+    if (!open && returnFocus) menuButton.focus();
+  }
 
-  var prefersReducedMotion = window.matchMedia(
-    "(prefers-reduced-motion: reduce)"
-  ).matches;
+  if (menuButton && mobileNav) {
+    menuButton.addEventListener("click", function () {
+      setMenu(mobileNav.hidden, false);
+    });
+    mobileNav.addEventListener("click", function (e) {
+      if (e.target instanceof Element && e.target.closest("a")) setMenu(false, false);
+    });
+    doc.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && !mobileNav.hidden) setMenu(false, true);
+    });
+    window.addEventListener("resize", function () {
+      if (window.innerWidth > 1024 && !mobileNav.hidden) setMenu(false, false);
+    });
+  }
 
-  if (
-    "IntersectionObserver" in window &&
-    revealTargets.length &&
-    !prefersReducedMotion
-  ) {
-    var revealObserver = new IntersectionObserver(
+  /* ---------------- Reveal on scroll ---------------- */
+  var revealEls = doc.querySelectorAll(".reveal");
+  if (!reduceMotion.matches && "IntersectionObserver" in window) {
+    var io = new IntersectionObserver(
       function (entries) {
         entries.forEach(function (entry) {
           if (entry.isIntersecting) {
-            entry.target.classList.add("visible");
-            revealObserver.unobserve(entry.target);
+            entry.target.classList.add("is-visible");
+            io.unobserve(entry.target);
           }
         });
       },
-      {
-        threshold: 0.15,
-        rootMargin: "0px 0px -60px 0px"
-      }
+      { rootMargin: "0px 0px -8% 0px", threshold: 0.05 }
     );
-
-    revealTargets.forEach(function (el) {
-      revealObserver.observe(el);
+    revealEls.forEach(function (el) {
+      io.observe(el);
     });
   } else {
-    revealTargets.forEach(function (el) {
-      el.classList.add("visible");
+    revealEls.forEach(function (el) {
+      el.classList.add("is-visible");
     });
   }
 
-  /* ==================================================
-     TIMELINE PROGRESS
-  ================================================== */
+  /* ---------------- Avatar ----------------
+   * Poster image is always shown. Video is loaded only when needed:
+   * - desktop, no reduced motion, no Save-Data: one greeting after load,
+   *   and a wave when the pointer first enters the card (with cooldown);
+   * - everyone (including mobile): when a gesture button is pressed.
+   * MP4 (H.264) is used everywhere: it plays in Safari, Chrome, Firefox and
+   * Edge, and its baked background matches the card colour exactly.
+   */
+  var stage = $("avatar-stage");
+  var video = $("avatar-video");
+  var gestureButtons = doc.querySelectorAll("[data-gesture]");
 
-  var timelineProgress = document.getElementById(
-    "timeline-progress"
-  );
-
-  var timeline = document.querySelector(".timeline");
-
-  var ticking = false;
-
-  function updateTimelineProgress() {
-    ticking = false;
-
-    if (!timelineProgress || !timeline) return;
-
-    var rect = timeline.getBoundingClientRect();
-
-    if (rect.height <= 0) return;
-
-    var vh = window.innerHeight;
-    var scrolled = vh / 2 - rect.top;
-
-    var pct = Math.min(
-      100,
-      Math.max(0, (scrolled / rect.height) * 100)
-    );
-
-    timelineProgress.style.setProperty(
-      "--timeline-progress",
-      pct + "%"
-    );
-  }
-
-  function onScroll() {
-    if (!ticking) {
-      ticking = true;
-      window.requestAnimationFrame(updateTimelineProgress);
-    }
-  }
-
-  if (timeline && timelineProgress) {
-    window.addEventListener("scroll", onScroll, {
-      passive: true
-    });
-
-    window.addEventListener("resize", onScroll);
-
-    updateTimelineProgress();
-  }
-
-  /* ==================================================
-     INTERACTIVE AVATAR
-
-     Namaste on initial load
-     Wave on mouse movement
-     Dance on click or keyboard activation
-  ================================================== */
-
-  var avatarStage = document.getElementById("avatar-stage");
-  var heroHint = document.getElementById("hero-hint");
-
-  var idleVideo = document.getElementById("avatar-idle-video");
-
-  var gestureVideo = document.getElementById(
-    "avatar-gesture-video"
-  );
-
-  if (avatarStage && idleVideo && gestureVideo) {
-
-    var avatarMask = avatarStage.parentElement;
-    var reduceMotion = prefersReducedMotion;
-
-    var probe = document.createElement("video");
-
-    var ext = probe.canPlayType(
-      'video/webm; codecs="vp9"'
-    ) ? "webm" : "mp4";
-
+  if (stage && video) {
     var BASE = "Public/video/avatar-";
+    var GESTURES = { namaste: "namaste", hi: "hi", dance: "dance" };
+    var playing = null;
+    var lastWave = 0;
+    var token = 0;
 
-    var GESTURES = {
-      namaste: {
-        src: BASE + "namaste." + ext
-      },
-      hi: {
-        src: BASE + "hi." + ext
-      },
-      dance: {
-        src: BASE + "dance." + ext
-      }
-    };
+    var conn = navigator.connection || {};
+    var saveData = !!conn.saveData;
+    var smallScreen = window.matchMedia("(max-width: 860px)").matches;
+    var autoAllowed = !reduceMotion.matches && !saveData && !smallScreen;
 
-    idleVideo.muted = true;
-    idleVideo.loop = true;
-    idleVideo.playsInline = true;
+    function setPressed(name) {
+      gestureButtons.forEach(function (b) {
+        b.setAttribute("aria-pressed", String(b.getAttribute("data-gesture") === name));
+      });
+    }
 
-    gestureVideo.muted = true;
-    gestureVideo.loop = false;
-    gestureVideo.playsInline = true;
+    function stop() {
+      token++;
+      playing = null;
+      video.classList.remove("is-playing");
+      video.pause();
+      setPressed(null);
+    }
 
-    idleVideo.src = BASE + "idle." + ext;
-
-    var current = null;
-    var lastWaveAt = 0;
-    var WAVE_COOLDOWN = 4000;
-    var playbackId = 0;
-
-    function goIdle() {
-      playbackId++;
-      current = null;
-
-      gestureVideo.onended = null;
-      gestureVideo.onerror = null;
-      gestureVideo.pause();
-
-      gestureVideo.classList.remove("is-visible");
-
-      idleVideo.classList.add("is-visible");
-
-      if (!reduceMotion) {
-        var idlePromise = idleVideo.play();
-
-        if (idlePromise && idlePromise.catch) {
-          idlePromise.catch(function () {
-            // Keep the current frame visible if autoplay is blocked.
-          });
-        }
+    function play(name) {
+      if (!GESTURES[name]) return;
+      var mine = ++token;
+      playing = name;
+      setPressed(name);
+      video.onended = function () {
+        if (mine === token) stop();
+      };
+      video.onerror = function () {
+        if (mine === token) stop();
+      };
+      video.src = BASE + GESTURES[name] + ".mp4";
+      var p = video.play();
+      if (p && typeof p.then === "function") {
+        p.then(function () {
+          if (mine === token) video.classList.add("is-playing");
+        }).catch(function () {
+          /* autoplay blocked or decode failure: keep the poster */
+          if (mine === token) stop();
+        });
+      } else {
+        video.classList.add("is-playing");
       }
     }
 
-    function play(name, onComplete) {
-      var gesture = GESTURES[name];
+    gestureButtons.forEach(function (btn) {
+      btn.setAttribute("aria-pressed", "false");
+      btn.addEventListener("click", function () {
+        var name = btn.getAttribute("data-gesture");
+        if (playing === name) stop();
+        else play(name);
+      });
+    });
 
-      if (!gesture) return;
+    if (autoAllowed) {
+      window.addEventListener("load", function () {
+        window.setTimeout(function () {
+          if (!playing && !doc.hidden) play("namaste");
+        }, 600);
+      });
 
-      var activePlayback = ++playbackId;
-
-      current = name;
-
-      gestureVideo.onended = null;
-      gestureVideo.onerror = null;
-
-      gestureVideo.pause();
-
-      idleVideo.pause();
-      idleVideo.classList.remove("is-visible");
-
-      gestureVideo.classList.remove("is-visible");
-
-      gestureVideo.onended = function () {
-        if (activePlayback !== playbackId) return;
-
-        if (current === name) {
-          if (typeof onComplete === "function") {
-            onComplete();
-          } else {
-            goIdle();
-          }
-        }
-      };
-
-      gestureVideo.onerror = function () {
-        if (activePlayback === playbackId) {
-          goIdle();
-        }
-      };
-
-      gestureVideo.src = gesture.src;
-      gestureVideo.classList.add("is-visible");
-
-      var playPromise = gestureVideo.play();
-
-      if (playPromise && playPromise.catch) {
-        playPromise.catch(function () {
-          if (activePlayback === playbackId) {
-            goIdle();
-          }
+      if (window.matchMedia("(pointer: fine)").matches) {
+        stage.addEventListener("pointerenter", function () {
+          var now = Date.now();
+          if (playing || now - lastWave < 8000) return;
+          lastWave = now;
+          play("hi");
         });
       }
     }
 
-    idleVideo.addEventListener("error", function () {
-      if (ext === "webm") {
-        ext = "mp4";
-
-        idleVideo.src = BASE + "idle.mp4";
-
-        GESTURES.namaste.src = BASE + "namaste.mp4";
-        GESTURES.hi.src = BASE + "hi.mp4";
-        GESTURES.dance.src = BASE + "dance.mp4";
-      }
+    doc.addEventListener("visibilitychange", function () {
+      if (doc.hidden && playing) stop();
     });
+  }
 
-    function activateAvatar() {
-      play("dance", goIdle);
+  /* ---------------- Portfolio assistant ---------------- */
+  var launcher = $("assistant-launcher");
+  var panel = $("assistant-panel");
+  var closeBtn = $("assistant-close");
+  var log = $("assistant-log");
+  var form = $("assistant-form");
+  var input = $("assistant-input");
+  var suggestions = $("assistant-suggestions");
+  var modeEl = $("assistant-mode");
+  var footEl = $("assistant-foot");
 
-      if (heroHint) {
-        heroHint.style.opacity = "0";
-      }
+  if (!launcher || !panel || !log || !form || !input) return;
+
+  var profile = null;
+  var profilePromise = null;
+  var aiAvailable = true; /* flips to false after the first 404/503/network error */
+  var busy = false;
+  var history = [];
+  var sendBtn = form.querySelector("button[type=submit]");
+
+  function loadProfile() {
+    if (profile) return Promise.resolve(profile);
+    if (!profilePromise) {
+      profilePromise = fetch("data/profile.json", { credentials: "same-origin" })
+        .then(function (r) {
+          if (!r.ok) throw new Error("profile " + r.status);
+          return r.json();
+        })
+        .then(function (data) {
+          profile = data;
+          renderSuggestions();
+          return data;
+        })
+        .catch(function () {
+          profilePromise = null;
+          return null;
+        });
     }
+    return profilePromise;
+  }
 
-    if (reduceMotion) {
-      idleVideo.pause();
-      idleVideo.classList.add("is-visible");
+  function renderSuggestions() {
+    if (!suggestions || !profile || !Array.isArray(profile.faq)) return;
+    suggestions.textContent = "";
+    profile.faq.forEach(function (item) {
+      var b = doc.createElement("button");
+      b.type = "button";
+      b.textContent = item.q;
+      b.addEventListener("click", function () {
+        ask(item.q);
+      });
+      suggestions.appendChild(b);
+    });
+  }
 
+  function setMode(mode) {
+    if (!modeEl) return;
+    modeEl.setAttribute("data-mode", mode);
+    if (mode === "ai") {
+      modeEl.textContent = "AI answers, grounded in my resume";
+      if (footEl) footEl.textContent = "AI answers can be wrong. For anything important, email chaitanyaaggarwal9@gmail.com.";
     } else {
-      play("namaste", goIdle);
-
-      window.addEventListener(
-        "mousemove",
-        function () {
-          if (current !== null || document.hidden) return;
-
-          var now = Date.now();
-
-          if (now - lastWaveAt < WAVE_COOLDOWN) return;
-
-          lastWaveAt = now;
-
-          play("hi", goIdle);
-        },
-        {
-          passive: true
-        }
-      );
-    }
-
-    avatarStage.addEventListener("click", activateAvatar);
-
-    avatarStage.addEventListener("keydown", function (e) {
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        activateAvatar();
-      }
-    });
-
-    if (!avatarStage.hasAttribute("tabindex")) {
-      avatarStage.setAttribute("tabindex", "0");
-    }
-
-    if (!avatarStage.hasAttribute("role")) {
-      avatarStage.setAttribute("role", "button");
-    }
-
-    if (!avatarStage.hasAttribute("aria-label")) {
-      avatarStage.setAttribute(
-        "aria-label",
-        "Interact with Chaitanya's avatar"
-      );
-    }
-
-    /* ---------- Avatar 3D Tilt ---------- */
-
-    if (
-      avatarMask &&
-      !reduceMotion &&
-      window.matchMedia("(pointer: fine)").matches
-    ) {
-      var pressed = false;
-      var tiltX = 0;
-      var tiltY = 0;
-
-      function applyTilt() {
-        avatarMask.style.transform =
-          "perspective(900px) " +
-          "rotateX(" + tiltX + "deg) " +
-          "rotateY(" + tiltY + "deg) " +
-          "scale(" + (pressed ? 0.96 : 1) + ")";
-      }
-
-      avatarStage.addEventListener(
-        "pointermove",
-        function (e) {
-          var rect = avatarMask.getBoundingClientRect();
-
-          if (!rect.width || !rect.height) return;
-
-          var px =
-            (e.clientX - rect.left) / rect.width - 0.5;
-
-          var py =
-            (e.clientY - rect.top) / rect.height - 0.5;
-
-          var MAX_TILT = 10;
-
-          tiltY = Math.max(
-            -MAX_TILT,
-            Math.min(MAX_TILT, px * MAX_TILT * 2)
-          );
-
-          tiltX = Math.max(
-            -MAX_TILT,
-            Math.min(MAX_TILT, -py * MAX_TILT)
-          );
-
-          applyTilt();
-        }
-      );
-
-      avatarStage.addEventListener(
-        "pointerleave",
-        function () {
-          tiltX = 0;
-          tiltY = 0;
-
-          applyTilt();
-        }
-      );
-
-      avatarStage.addEventListener(
-        "pointerdown",
-        function () {
-          pressed = true;
-          applyTilt();
-        }
-      );
-
-      function releaseAvatar() {
-        if (pressed) {
-          pressed = false;
-          applyTilt();
-        }
-      }
-
-      window.addEventListener("pointerup", releaseAvatar);
-
-      window.addEventListener(
-        "pointercancel",
-        releaseAvatar
-      );
-
-      window.addEventListener("blur", function () {
-        pressed = false;
-        tiltX = 0;
-        tiltY = 0;
-
-        applyTilt();
-      });
+      modeEl.textContent = "Portfolio FAQ: prepared answers";
+      if (footEl) footEl.textContent = "These are prepared answers, not a live AI. For anything else, email chaitanyaaggarwal9@gmail.com.";
     }
   }
 
-  /* ==================================================
-     AUTOMATIC FOOTER YEAR
-  ================================================== */
-
-  var yearEl = document.getElementById("year");
-
-  if (yearEl) {
-    yearEl.textContent = new Date().getFullYear();
+  function scrollLog() {
+    log.scrollTop = log.scrollHeight;
   }
 
-  /* ==================================================
-     PORTFOLIO ASSISTANT
-
-     Professional information aligned with the
-     December 2026 resume.
-
-     Chaitanya Aggarwal
-     Technical Product Manager
-     AI Products | Cloud Platforms | Developer Tools
-  ================================================== */
-
-  var trigger = document.getElementById("assistant-trigger");
-  var panel = document.getElementById("assistant-panel");
-  var closeBtn = document.getElementById("assistant-close");
-
-  var messages = document.getElementById(
-    "assistant-messages"
-  );
-
-  var quickPrompts = document.getElementById(
-    "quick-prompts"
-  );
-
-  /* ==================================================
-     PROFESSIONAL KNOWLEDGE BASE
-  ================================================== */
-
-  var answers = {
-
-    /* ---------- Professional Experience ---------- */
-
-    experience:
-      "I have 7+ years of professional experience across " +
-      "technical product management, AI-powered products, " +
-      "B2B SaaS, fintech, and business analysis. " +
-      "I currently work as a Technical Product Manager " +
-      "at METY Foundation, leading a 20-person " +
-      "cross-functional team. Previously, I worked at " +
-      "MyEdMaster, Handshake AI Solutions, " +
-      "Savax Credit Solutions, and PKA Constructions.",
-
-    /* ---------- Current Products ---------- */
-
-    building:
-      "I'm currently leading two AI-powered education " +
-      "products at METY Foundation: METY Self-Assessment " +
-      "(metyfoundation.org) and METY Chess Coach " +
-      "(metychesscoach.com). I own product strategy, " +
-      "technical roadmaps, AI integrations, infrastructure " +
-      "optimization, and cross-functional delivery. " +
-      "Independently, I also built Rizo, an open-source " +
-      "AI coding assistant, and Rizo Lang, a declarative " +
-      "programming language.",
-
-    /* ---------- Professional Strengths ---------- */
-
-    strengths:
-      "My strength is connecting business objectives " +
-      "with engineering execution. I specialize in " +
-      "technical product strategy, 0-to-1 product " +
-      "development, AI-powered systems, cloud platforms, " +
-      "API requirements, scalability planning, engineering " +
-      "governance, and data-driven product decisions. " +
-      "I turn complex technical challenges into practical, " +
-      "secure, and cost-efficient products.",
-
-    /* ---------- Contact ---------- */
-
-    contact:
-      "You can reach me at chaitanyaaggarwal9@gmail.com " +
-      "or call me at +1 (202) 569-7467. " +
-      "You can also connect with me on LinkedIn at " +
-      "linkedin.com/in/chaitanyaagg/ or schedule a " +
-      "meeting through the Calendly link in the Contact " +
-      "section.",
-
-    /* ---------- Current Role ---------- */
-
-    currentRole:
-      "Since October 2026, I have been working as a " +
-      "Technical Product Manager at METY Foundation " +
-      "in Arlington, Virginia. I lead a 20-person " +
-      "cross-functional team across engineering, AI/ML, " +
-      "design, and quality assurance. I own the product " +
-      "vision, technical roadmap, requirements, KPIs, " +
-      "prioritization, and delivery of two AI-powered " +
-      "education platforms.",
-
-    /* ---------- METY Foundation ---------- */
-
-    mety:
-      "At METY Foundation, I manage METY Self-Assessment " +
-      "and METY Chess Coach. My responsibilities include " +
-      "product strategy, quarterly roadmaps, technical " +
-      "requirements, engineering delivery, AI integration, " +
-      "cloud cost optimization, security governance, " +
-      "product analytics, and stakeholder management. " +
-      "I lead a 20-person cross-functional team and " +
-      "reduced production costs by 75%.",
-
-    /* ---------- Self-Assessment Product ---------- */
-
-    selfAssessment:
-      "METY Self-Assessment is an AI-powered learning " +
-      "platform that helps learners identify knowledge " +
-      "gaps and understand their strengths and areas " +
-      "for improvement. The platform supports 29 " +
-      "languages. I own its technical roadmap and " +
-      "authored PRDs covering classroom onboarding, " +
-      "role-based access control, assessment workflows, " +
-      "AI diagnostic reporting, API contracts, and " +
-      "privacy requirements. Visit metyfoundation.org.",
-
-    /* ---------- Chess Coach ---------- */
-
-    chessCoach:
-      "METY Chess Coach is an AI-powered chess learning " +
-      "product. I oversee product direction, technical " +
-      "requirements, feature prioritization, AI " +
-      "integration, engineering delivery, and platform " +
-      "scalability. The product focuses on helping " +
-      "learners develop their chess understanding " +
-      "through technology-enabled coaching. " +
-      "Visit metychesscoach.com.",
-
-    /* ---------- Key Achievements ---------- */
-
-    achievements:
-      "At METY Foundation, I reduced production costs " +
-      "by 75%, from $4,000 to $1,000 for a 2,000-user " +
-      "base, while leading a 20-person team. At " +
-      "MyEdMaster, I improved team effectiveness by " +
-      "15%. At Savax Credit Solutions, my work contributed " +
-      "to a 20% reduction in non-performing assets, " +
-      "25% increase in enterprise upsells, and 40% " +
-      "improvement in NPS. At PKA Constructions, I " +
-      "helped reduce idle labor costs by 50%.",
-
-    /* ---------- Technical Expertise ---------- */
-
-    technical:
-      "My technical experience includes Google Cloud " +
-      "Platform, Google Cloud Run, AWS, AWS Bedrock, " +
-      "OpenRouter, PostgreSQL, Neon, Netlify, REST APIs, " +
-      "TypeScript, GitHub Actions, CI/CD, Claude AI, " +
-      "Model Context Protocol (MCP), LLM integrations, " +
-      "computer vision, and AI agents. I also work with " +
-      "PostHog, Google Analytics 4, SQL, Power BI, " +
-      "Jira, Confluence, and Figma.",
-
-    /* ---------- Independent Projects ---------- */
-
-    projects:
-      "I independently built two open-source developer " +
-      "products: Rizo and Rizo Lang. Rizo is an AI " +
-      "coding assistant published on the Visual Studio " +
-      "Code Marketplace. Rizo Lang is a declarative " +
-      "programming language that generates PostgreSQL " +
-      "databases, TypeScript servers, and web pages " +
-      "from short specifications. Both products are " +
-      "available at rizobot.com.",
-
-    /* ---------- Rizo AI Coding Assistant ---------- */
-
-    rizo:
-      "Rizo is an open-source, bring-your-own-key AI " +
-      "coding assistant that I independently designed, " +
-      "built, and published on the VS Code Marketplace. " +
-      "It supports Claude, OpenAI, Gemini, Grok, " +
-      "DeepSeek, Qwen, Kimi, Mistral, Z.ai GLM, " +
-      "and other model options, including Azure and " +
-      "AWS Bedrock accounts. Features include agentic " +
-      "file editing, command execution, plan mode, " +
-      "inline editing, autocomplete, MCP tools, diff " +
-      "previews, command approval, and undo controls. " +
-      "No Rizo account or intermediary Rizo server " +
-      "is required. Visit rizobot.com/rizobot.",
-
-    /* ---------- Rizo Programming Language ---------- */
-
-    rizolang:
-      "Rizo Lang is an open-source declarative " +
-      "programming language and compiler that I " +
-      "independently developed. It converts .rz " +
-      "specifications into PostgreSQL databases, " +
-      "TypeScript servers, and web pages. It includes " +
-      "built-in authentication, passkeys, role-based " +
-      "access control, rate limiting, and audit logging. " +
-      "Its language design restricts raw SQL and HTML " +
-      "to reduce common injection and cross-site " +
-      "scripting risks. Published under Apache 2.0, " +
-      "it recorded 983 npm downloads during " +
-      "November 16–22, 2026. Install it from npm " +
-      "using the package name rizolang.",
-
-    /* ---------- Team Leadership ---------- */
-
-    leadership:
-      "I currently lead a 20-person cross-functional " +
-      "team across engineering, AI/ML, design, and " +
-      "quality assurance. My responsibilities include " +
-      "quarterly roadmap planning, backlog prioritization, " +
-      "stakeholder alignment, Agile delivery, sprint " +
-      "planning, dependency management, technical " +
-      "trade-offs, and controlled production releases. " +
-      "My approach combines clear product requirements " +
-      "with engineering accountability and measurable " +
-      "business outcomes.",
-
-    /* ---------- Cloud Infrastructure ---------- */
-
-    cloud:
-      "I reduced production infrastructure and AI " +
-      "service costs by 75%, from $4,000 to $1,000 " +
-      "for a 2,000-user base. I transitioned from " +
-      "AWS-based infrastructure to an architecture " +
-      "using Google Cloud Run for backend services, " +
-      "Netlify for frontend hosting, Neon PostgreSQL " +
-      "for database infrastructure, and OpenRouter " +
-      "for website AI model access. I also defined " +
-      "capacity planning and migration roadmaps based " +
-      "on DAU, MAU, scalability, reliability, latency, " +
-      "and operational costs.",
-
-    /* ---------- AI Automation ---------- */
-
-    automation:
-      "I build Claude-powered AI agents to automate " +
-      "internal business and engineering workflows. " +
-      "I also optimize AI operating costs through " +
-      "model-provider evaluation, subscription-based " +
-      "tooling, and controlled AI usage. For internal " +
-      "workflows, I transitioned from Claude API usage " +
-      "toward Claude Teams. For website AI services, " +
-      "I moved from AWS Bedrock to OpenRouter. " +
-      "I establish AI guardrails to reduce misuse " +
-      "and support responsible AI deployment.",
-
-    /* ---------- AI Product Management ---------- */
-
-    ai:
-      "My AI product experience spans LLM integration, " +
-      "AI agents, model evaluation, prompt engineering, " +
-      "computer vision, AI diagnostic reporting, " +
-      "workflow automation, and responsible AI. " +
-      "I evaluate AI providers based on quality, cost, " +
-      "latency, reliability, scalability, and security. " +
-      "My previous work at Handshake AI Solutions " +
-      "also involved multimodal AI evaluation and " +
-      "RLHF and supervised fine-tuning workflows.",
-
-    /* ---------- Security ---------- */
-
-    security:
-      "I implement and establish OWASP-aligned security " +
-      "practices, Cloudflare Turnstile bot protection, " +
-      "AI misuse guardrails, role-based access control, " +
-      "repository rulesets, GitHub branch protection, " +
-      "code reviews, and code audits. I also define " +
-      "privacy and consent requirements for K-12 " +
-      "products, including legal review gates and " +
-      "restrictions on sensitive learner data. " +
-      "My approach emphasizes secure-by-design " +
-      "development and continuous risk management.",
-
-    /* ---------- Engineering Governance ---------- */
-
-    engineering:
-      "I established a structured software delivery " +
-      "lifecycle using team and feature branches, " +
-      "development, testing, and production branches. " +
-      "At the end of each sprint, completed features " +
-      "move from team branches to development, then " +
-      "to testing, and finally to the main production " +
-      "branch. I implemented branch-specific GitHub " +
-      "Actions triggers, repository rulesets, branch " +
-      "protection, code reviews, and code audits to " +
-      "reduce redundant CI/CD runs and improve " +
-      "engineering governance.",
-
-    /* ---------- Product Analytics ---------- */
-
-    analytics:
-      "I use PostHog, Google Analytics 4, SQL, and " +
-      "Power BI to support data-driven product decisions. " +
-      "I define and monitor product KPIs, OKRs, user " +
-      "engagement, adoption, daily active users, monthly " +
-      "active users, operational costs, and product " +
-      "performance. For education products, I also " +
-      "define AI quality and reporting metrics while " +
-      "keeping sensitive learner data out of " +
-      "third-party analytics.",
-
-    /* ---------- Product Documentation ---------- */
-
-    prd:
-      "I author detailed Product Requirements Documents " +
-      "(PRDs) covering product objectives, customer " +
-      "problems, user journeys, functional requirements, " +
-      "user stories, acceptance criteria, API contracts, " +
-      "data models, technical architecture, security " +
-      "requirements, sprint plans, release criteria, " +
-      "KPIs, risks, and dependencies. At METY Foundation, " +
-      "I authored two cross-team PRDs covering classroom " +
-      "registration, account hierarchy, assessment " +
-      "approval, and item-level AI diagnostic reporting.",
-
-    /* ---------- Product Strategy ---------- */
-
-    strategy:
-      "My product management approach starts with " +
-      "understanding customer problems and business " +
-      "objectives. I define product vision, success " +
-      "metrics, technical requirements, and roadmaps. " +
-      "I then prioritize initiatives based on customer " +
-      "value, business impact, feasibility, engineering " +
-      "effort, cost, risk, and technical debt. " +
-      "I work closely with engineering and stakeholders " +
-      "to deliver measurable outcomes.",
-
-    /* ==================================================
-       PREVIOUS PROFESSIONAL EXPERIENCE
-    ================================================== */
-
-    myedmaster:
-      "I worked as a Product Manager at MyEdMaster, LLC " +
-      "from August 2025 to September 2026. I led " +
-      "0-to-1 development of an AI-powered virtual " +
-      "fitness coaching platform across web and mobile. " +
-      "My responsibilities included product strategy, " +
-      "MVP planning, computer vision requirements, " +
-      "personalized coaching features, and cross-functional " +
-      "delivery. I also built KPI dashboards that " +
-      "improved team effectiveness by 15% and directed " +
-      "an internal AI operations assistant.",
-
-    handshake:
-      "I worked as a part-time AI/LLM Analyst at " +
-      "Handshake AI Solutions from September 2025 " +
-      "to June 2026. I contributed to 8+ multimodal " +
-      "AI data projects spanning text, images, video, " +
-      "and audio. I completed 50+ audio and video " +
-      "tasks and reviewed 200+ tasks supporting RLHF " +
-      "and supervised fine-tuning evaluation workflows. " +
-      "My work focused on accuracy, hallucinations, " +
-      "bias, safety, and model quality.",
-
-    savax:
-      "I worked as a Product Manager at Savax Credit " +
-      "Solutions from August 2020 to July 2023 in " +
-      "Gurugram, India. I managed a B2B fintech SaaS " +
-      "roadmap, conducted customer and market research, " +
-      "evaluated pricing strategies, and defined " +
-      "audit-ready product requirements. My work " +
-      "contributed to a 20% reduction in non-performing " +
-      "assets, 25% increase in enterprise upsells, " +
-      "30% reduction in customer onboarding time, " +
-      "40% improvement in NPS, and 18% improvement " +
-      "in sprint predictability.",
-
-    pka:
-      "I worked as a Business Analyst at PKA " +
-      "Constructions from May 2016 to July 2020 in " +
-      "Delhi, India. I led requirements discovery " +
-      "across 50+ construction sites for a workforce " +
-      "tracking SaaS solution that achieved 90% " +
-      "adoption. I designed executive dashboards " +
-      "for budget variance, resource utilization, " +
-      "and project performance, helping reduce " +
-      "idle labor costs by 50%.",
-
-    previousRoles:
-      "My professional journey includes Technical " +
-      "Product Manager at METY Foundation, October " +
-      "2026 to Present; Product Manager at MyEdMaster, " +
-      "August 2025 to September 2026; AI/LLM Analyst " +
-      "at Handshake AI Solutions, September 2025 " +
-      "to June 2026; Product Manager at Savax Credit " +
-      "Solutions, August 2020 to July 2023; and " +
-      "Business Analyst at PKA Constructions, " +
-      "May 2016 to July 2020.",
-
-    /* ==================================================
-       EDUCATION AND PROFESSIONAL DEVELOPMENT
-    ================================================== */
-
-    education:
-      "I earned my Master of Science in Engineering " +
-      "Management, a STEM-designated degree, from " +
-      "George Washington University in May 2025, " +
-      "graduating with a GPA of 3.80 out of 4.00. " +
-      "My academic background combines engineering, " +
-      "technology management, business strategy, " +
-      "and data-driven decision-making.",
-
-    certifications:
-      "My professional certifications include " +
-      "Certified Scrum Product Owner (CSPO), " +
-      "Oracle AI Vector Certified Professional, " +
-      "Oracle Fusion Cloud Applications, Google " +
-      "Project Management, and Google Data Analytics.",
-
-    /* ---------- Professional Opportunities ---------- */
-
-    opportunities:
-      "I'm interested in opportunities in Technical " +
-      "Product Management, AI/ML Product Management, " +
-      "Platform Product Management, Developer Tools, " +
-      "Cloud Infrastructure, SaaS Product Management, " +
-      "and Technical Program Management. I'm particularly " +
-      "interested in roles where I can combine product " +
-      "strategy, engineering execution, AI innovation, " +
-      "and measurable business impact.",
-
-    /* ---------- Professional Differentiator ---------- */
-
-    hire:
-      "I bring a combination of business strategy, " +
-      "technical product ownership, engineering " +
-      "leadership, and hands-on product development. " +
-      "I have led a 20-person cross-functional team, " +
-      "reduced production costs by 75%, authored " +
-      "detailed technical PRDs, established engineering " +
-      "governance practices, and independently built " +
-      "an AI coding assistant and a programming " +
-      "language. I focus on delivering products that " +
-      "solve real customer problems while balancing " +
-      "scalability, reliability, security, and cost.",
-
-    /* ---------- Portfolio and External Links ---------- */
-
-    portfolio:
-      "You can explore my professional portfolio at " +
-      "chaitanyaaggarwal.com, my open-source projects " +
-      "at rizobot.com, my GitHub repositories at " +
-      "github.com/chaitanyaaggarwal9, and my " +
-      "professional profile at " +
-      "linkedin.com/in/chaitanyaagg/."
-  };
-
-  /* ==================================================
-     ASSISTANT QUICK PROMPTS
-
-     The original four prompt keys are retained for
-     compatibility with your existing HTML.
-  ================================================== */
-
-  var promptConfig = [
-    {
-      key: "experience",
-      label: "What is your professional experience?"
-    },
-    {
-      key: "building",
-      label: "What are you currently building?"
-    },
-    {
-      key: "strengths",
-      label: "What are your strengths?"
-    },
-    {
-      key: "achievements",
-      label: "What are your key achievements?"
-    },
-    {
-      key: "technical",
-      label: "What are your technical skills?"
-    },
-    {
-      key: "projects",
-      label: "What products have you built?"
-    },
-    {
-      key: "leadership",
-      label: "What is your leadership experience?"
-    },
-    {
-      key: "cloud",
-      label: "How did you reduce cloud costs?"
-    },
-    {
-      key: "automation",
-      label: "How do you use AI automation?"
-    },
-    {
-      key: "security",
-      label: "What is your security experience?"
-    },
-    {
-      key: "education",
-      label: "What is your educational background?"
-    },
-    {
-      key: "contact",
-      label: "How can I contact you?"
+  function addMessage(role, text, note) {
+    var wrap = doc.createElement("div");
+    wrap.className = "msg " + (role === "user" ? "msg-user" : "msg-bot");
+    var p = doc.createElement("p");
+    p.textContent = text;
+    wrap.appendChild(p);
+    if (note) {
+      var n = doc.createElement("p");
+      n.className = "msg-note";
+      n.textContent = note;
+      wrap.appendChild(n);
     }
-  ];
-
-  /* ---------- Generate Quick Prompts ---------- */
-
-  if (quickPrompts) {
-    quickPrompts.textContent = "";
-
-    promptConfig.forEach(function (prompt) {
-      var button = document.createElement("button");
-
-      button.type = "button";
-      button.setAttribute("data-q", prompt.key);
-      button.textContent = prompt.label;
-
-      quickPrompts.appendChild(button);
-    });
+    log.appendChild(wrap);
+    scrollLog();
+    return wrap;
   }
 
-  /* ==================================================
-     ASSISTANT PANEL CONTROLS
-  ================================================== */
+  function addTyping() {
+    var t = doc.createElement("div");
+    t.className = "msg msg-bot msg-typing";
+    t.setAttribute("aria-label", "Assistant is typing");
+    t.appendChild(doc.createElement("i"));
+    t.appendChild(doc.createElement("i"));
+    t.appendChild(doc.createElement("i"));
+    log.appendChild(t);
+    scrollLog();
+    return t;
+  }
 
-  function openPanel() {
-    if (!panel || !trigger) return;
-
-    panel.hidden = false;
-    trigger.setAttribute("aria-expanded", "true");
-
-    if (closeBtn) {
-      closeBtn.focus();
+  /* Keyword matcher over the FAQ in data/profile.json. */
+  function faqAnswer(question) {
+    if (!profile || !Array.isArray(profile.faq)) {
+      return "I couldn't load my answers just now. Please email chaitanyaaggarwal9@gmail.com.";
     }
-  }
-
-  function closePanel(restoreFocus) {
-    if (!panel || !trigger) return;
-
-    panel.hidden = true;
-    trigger.setAttribute("aria-expanded", "false");
-
-    if (restoreFocus) {
-      trigger.focus();
-    }
-  }
-
-  if (trigger && panel) {
-    trigger.setAttribute(
-      "aria-expanded",
-      String(!panel.hidden)
-    );
-
-    trigger.setAttribute(
-      "aria-controls",
-      "assistant-panel"
-    );
-
-    trigger.addEventListener("click", function () {
-      if (panel.hidden) {
-        openPanel();
-      } else {
-        closePanel(true);
-      }
-    });
-
-    if (closeBtn) {
-      closeBtn.addEventListener("click", function () {
-        closePanel(true);
-      });
-    }
-
-    document.addEventListener("keydown", function (e) {
-      if (e.key === "Escape" && !panel.hidden) {
-        closePanel(true);
-      }
-    });
-
-    document.addEventListener("click", function (e) {
-      if (
-        !panel.hidden &&
-        !panel.contains(e.target) &&
-        e.target !== trigger &&
-        !trigger.contains(e.target)
-      ) {
-        closePanel(false);
-      }
-    });
-  }
-
-  /* ==================================================
-     ASSISTANT MESSAGE RENDERING
-
-     Uses textContent instead of innerHTML to avoid
-     interpreting message content as executable HTML.
-  ================================================== */
-
-  function appendMessage(question, answer) {
-    if (!messages) return;
-
-    var userIcon = document.createElement("div");
-
-    userIcon.className = "clip-mini";
-    userIcon.setAttribute("aria-hidden", "true");
-    userIcon.textContent = "🙋";
-
-    var userBubble = document.createElement("p");
-
-    userBubble.className = "assistant-bubble";
-    userBubble.textContent = question;
-
-    var botIcon = document.createElement("div");
-
-    botIcon.className = "clip-mini";
-    botIcon.setAttribute("aria-hidden", "true");
-    botIcon.textContent = "💬";
-
-    var botBubble = document.createElement("p");
-
-    botBubble.className = "assistant-bubble";
-    botBubble.textContent = answer;
-
-    messages.append(
-      userIcon,
-      userBubble,
-      botIcon,
-      botBubble
-    );
-
-    window.requestAnimationFrame(function () {
-      if (panel) {
-        panel.scrollTop = panel.scrollHeight;
-      }
-    });
-  }
-
-  /* ---------- Accessible Message Updates ---------- */
-
-  if (messages) {
-    messages.setAttribute("aria-live", "polite");
-    messages.setAttribute("aria-atomic", "false");
-    messages.setAttribute("role", "log");
-  }
-
-  /* ---------- Quick Prompt Event Handling ---------- */
-
-  if (quickPrompts && messages) {
-    quickPrompts.addEventListener("click", function (e) {
-
-      if (!(e.target instanceof Element)) return;
-
-      var btn = e.target.closest("button[data-q]");
-
-      if (!btn || !quickPrompts.contains(btn)) return;
-
-      var key = btn.getAttribute("data-q");
-
-      if (
-        !Object.prototype.hasOwnProperty.call(
-          answers,
-          key
-        )
-      ) {
+    var q = " " + question.toLowerCase().replace(/[^a-z0-9.+/#\- ]+/g, " ") + " ";
+    var best = null;
+    var bestScore = 0;
+    profile.faq.forEach(function (item) {
+      if (item.q.toLowerCase() === question.toLowerCase().trim()) {
+        best = item;
+        bestScore = 100;
         return;
       }
-
-      var answer = answers[key];
-
-      appendMessage(btn.textContent, answer);
-
-      btn.disabled = true;
+      var score = 0;
+      (item.keywords || []).forEach(function (k) {
+        var kw = k.toLowerCase();
+        if (kw.indexOf(" ") > -1 || kw.length > 4 ? q.indexOf(kw) > -1 : q.indexOf(" " + kw + " ") > -1) {
+          score += kw.length > 4 ? 2 : 1;
+        }
+      });
+      if (score > bestScore) {
+        best = item;
+        bestScore = score;
+      }
     });
+    if (best && bestScore > 0) return best.a;
+    return "I don't have a prepared answer for that. Try one of the suggested questions, or email chaitanyaaggarwal9@gmail.com and I'll reply directly.";
   }
 
+  function askAI(messages) {
+    var controller = "AbortController" in window ? new AbortController() : null;
+    var timer = controller
+      ? window.setTimeout(function () {
+          controller.abort();
+        }, 25000)
+      : 0;
+    return fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ messages: messages }),
+      signal: controller ? controller.signal : undefined
+    })
+      .then(function (r) {
+        return r
+          .json()
+          .catch(function () {
+            return {};
+          })
+          .then(function (data) {
+            return { status: r.status, data: data };
+          });
+      })
+      .finally(function () {
+        window.clearTimeout(timer);
+      });
+  }
+
+  function setBusy(state) {
+    busy = state;
+    if (sendBtn) sendBtn.disabled = state;
+    log.setAttribute("aria-busy", String(state));
+  }
+
+  function ask(raw) {
+    var question = String(raw || "").trim().slice(0, 600);
+    if (!question || busy) return;
+    addMessage("user", question);
+    input.value = "";
+    autosize();
+    setBusy(true);
+    var typing = addTyping();
+
+    loadProfile()
+      .then(function () {
+        if (!aiAvailable) return null;
+        var msgs = history.concat([{ role: "user", content: question }]).slice(-8);
+        return askAI(msgs).catch(function () {
+          return { status: 0, data: {} };
+        });
+      })
+      .then(function (res) {
+        typing.remove();
+        if (res && res.status === 200 && res.data && typeof res.data.reply === "string") {
+          setMode("ai");
+          history.push({ role: "user", content: question }, { role: "assistant", content: res.data.reply });
+          history = history.slice(-8);
+          addMessage("bot", res.data.reply);
+          return;
+        }
+        if (res && res.status === 429) {
+          addMessage("bot", faqAnswer(question), "Too many questions in a short time, so this is a prepared answer.");
+          return;
+        }
+        if (res) aiAvailable = false;
+        setMode("faq");
+        addMessage("bot", faqAnswer(question));
+      })
+      .finally(function () {
+        setBusy(false);
+      });
+  }
+
+  function autosize() {
+    input.style.height = "auto";
+    input.style.height = Math.min(input.scrollHeight, 120) + "px";
+  }
+
+  function openPanel() {
+    panel.hidden = false;
+    launcher.setAttribute("aria-expanded", "true");
+    loadProfile();
+    input.focus();
+    scrollLog();
+  }
+
+  function closePanel() {
+    panel.hidden = true;
+    launcher.setAttribute("aria-expanded", "false");
+    launcher.focus();
+  }
+
+  launcher.addEventListener("click", openPanel);
+  if (closeBtn) closeBtn.addEventListener("click", closePanel);
+
+  panel.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") {
+      e.stopPropagation();
+      closePanel();
+    }
+  });
+
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    ask(input.value);
+  });
+
+  input.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+      e.preventDefault();
+      ask(input.value);
+    }
+  });
+
+  input.addEventListener("input", autosize);
 })();

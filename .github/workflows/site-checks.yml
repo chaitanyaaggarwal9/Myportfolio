@@ -1,0 +1,31 @@
+name: Site checks
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Static checks (ids, anchors, case-sensitive asset paths, content rules, page vs assistant data)
+        run: node scripts/check-site.mjs
+
+      - name: API unit tests (OpenRouter mocked, no key needed)
+        run: node scripts/test-api.cjs
+
+      - name: JavaScript syntax
+        run: |
+          node --check js/main.js
+          node --check js/theme.js
+          node --check js/analytics.js
+          node --check api/chat.js
+          python3 -m json.tool vercel.json > /dev/null
+          python3 -m json.tool data/profile.json > /dev/null

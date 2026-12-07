@@ -1,0 +1,247 @@
+{
+  "_note": "Single source of truth for the portfolio assistant (client FAQ and /api/chat). Keep in step with index.html; scripts/check-site.mjs checks the key facts match.",
+  "updated": "2026-12-07",
+  "name": "Chaitanya Aggarwal",
+  "headline": "Technical Product Manager specializing in AI products, cloud infrastructure, scalable SaaS platforms, and developer tools",
+  "location": "Arlington, Virginia, United States",
+  "contact": {
+    "email": "chaitanyaaggarwal9@gmail.com",
+    "phone": "+1 (202) 569-7467",
+    "linkedin": "https://linkedin.com/in/chaitanyaagg/",
+    "github": "https://github.com/chaitanyaaggarwal9",
+    "calendly": "https://calendly.com/chaitanyaaggarwal9/30min",
+    "website": "https://chaitanyaaggarwal.com/",
+    "resume": "/assets/Chaitanya_Aggarwal_Resume.pdf"
+  },
+  "metrics": [
+    { "value": "7+", "label": "years of professional experience" },
+    { "value": "75%", "label": "production cost reduction ($4,000 to $1,000)" },
+    { "value": "20", "label": "cross-functional team members led" },
+    { "value": "2,000", "label": "product users supported" }
+  ],
+  "experience": [
+    {
+      "company": "METY Foundation",
+      "title": "Technical Product Manager",
+      "dates": "October 2026 – Present",
+      "current": true,
+      "location": "Arlington, Virginia, United States",
+      "points": [
+        "Owns product vision, technical roadmaps, feature prioritization, product requirements, KPIs, and cross-functional delivery for two AI-powered education products: METY Self-Assessment (metyfoundation.org) and METY Chess Coach (metychesscoach.com).",
+        "Leads a 20-person cross-functional team across engineering, AI/ML, design, and QA.",
+        "Reduced production costs from $4,000 to $1,000 for a 2,000-user base, a 75% reduction, by moving from AWS-based services toward Google Cloud Run, Netlify, Neon PostgreSQL, and OpenRouter.",
+        "Defined infrastructure migration and capacity-planning roadmaps based on DAU, MAU, reliability, scalability, latency, cost, and technical debt.",
+        "Authored two major cross-functional PRDs covering classroom onboarding, account hierarchy, assessment approval workflows, role-based access control, and item-level AI diagnostic reporting. These are requirements; not every feature described in them has shipped yet.",
+        "Defined API contracts, data models, acceptance criteria, sprint plans, and release gates for a self-assessment platform supporting 29 languages.",
+        "Built Claude-powered AI agents to automate internal workflows, and shifted internal AI workflows from API-based usage to Claude Teams to manage operating expenses.",
+        "Transitioned website AI model access from AWS Bedrock to OpenRouter and defined AI guardrails to reduce misuse.",
+        "Established branch-specific GitHub Actions workflows to reduce redundant CI/CD runs, plus repository rulesets, branch protection, code reviews, and code audits.",
+        "Set up a controlled release flow: feature/team branches to development, to testing, to the main production branch.",
+        "Implemented OWASP-aligned security practices and Cloudflare Turnstile bot mitigation; defined privacy and access-control requirements for K-12 education products.",
+        "Uses PostHog and Google Analytics 4 for product analytics."
+      ]
+    },
+    {
+      "company": "MyEdMaster, LLC",
+      "title": "Product Manager",
+      "dates": "August 2025 – September 2026",
+      "current": false,
+      "location": "Arlington, Virginia, United States",
+      "points": [
+        "Led 0-to-1 development of an AI-powered virtual fitness coaching platform across web and mobile.",
+        "Owned product strategy, MVP planning, roadmaps, and requirements.",
+        "Defined computer vision, movement analysis, and personalized coaching requirements.",
+        "Coordinated engineering, AI/ML, design, and QA.",
+        "Built KPI dashboards that improved team effectiveness by 15%.",
+        "Directed an internal AI operations assistant integrating Slack, Jira, GA4, and Amplitude."
+      ]
+    },
+    {
+      "company": "Handshake AI Solutions, LLC",
+      "title": "AI/LLM Analyst (part-time contract)",
+      "dates": "September 2025 – June 2026",
+      "current": false,
+      "location": "Remote, United States",
+      "points": [
+        "Contributed to 8+ multimodal AI data projects, completed 50+ audio/video tasks, and reviewed 200+ tasks.",
+        "Supported RLHF and supervised fine-tuning (SFT) evaluation workflows.",
+        "Evaluated AI outputs for accuracy, hallucinations, bias, and safety."
+      ]
+    },
+    {
+      "company": "Savax Credit Solutions",
+      "title": "Product Manager",
+      "dates": "August 2020 – July 2023",
+      "current": false,
+      "location": "Gurugram, India",
+      "points": [
+        "Owned B2B fintech SaaS roadmap prioritization.",
+        "Contributed to a 20% year-over-year reduction in non-performing assets.",
+        "Increased enterprise upsells by 25% and reduced customer onboarding time by 30%.",
+        "Improved NPS by 40% and sprint predictability by 18%.",
+        "Defined audit-ready product requirements."
+      ]
+    },
+    {
+      "company": "PKA Constructions",
+      "title": "Business Analyst",
+      "dates": "May 2016 – July 2020",
+      "current": false,
+      "location": "Delhi, India",
+      "points": [
+        "Led requirements discovery across 50+ sites for a workforce tracking SaaS solution.",
+        "Achieved 90% product adoption and reduced idle labor costs by 50%.",
+        "Designed executive dashboards covering budget variance, resource utilization, and operational KPIs."
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "name": "METY Self-Assessment",
+      "url": "https://metyfoundation.org/",
+      "category": "AI-powered education platform",
+      "role": "Technical Product Manager (METY Foundation)",
+      "summary": "Free K-12 self-assessments that help students understand what they know, what to try next, and how to grow. Supports 29 languages. Chaitanya owns the technical roadmap and authored PRDs for AI diagnostic reporting, classroom onboarding, account hierarchy, role-based access control, API contracts, and privacy requirements."
+    },
+    {
+      "name": "METY Chess Coach",
+      "url": "https://metychesscoach.com/",
+      "category": "AI-powered chess learning platform",
+      "role": "Technical Product Manager (METY Foundation)",
+      "summary": "Live at metychesscoach.com under the name CSA Chess Tutor: free chess coaching built by a nonprofit. Players explain their move in their own words, an AI coach finds the gap in their thinking, and feedback is checked by the Stockfish engine. It includes a thinking diagnosis, daily lessons, and optional Chess.com or Lichess rating links. Chaitanya leads product vision, prioritization, the technical roadmap, AI integration, engineering delivery, and operating cost."
+    },
+    {
+      "name": "Rizo",
+      "url": "https://rizobot.com/rizobot",
+      "marketplace": "https://marketplace.visualstudio.com/items?itemName=ChaitanyaAggarwal.rizo",
+      "repo": "https://github.com/chaitanyaaggarwal9/rizo-bot",
+      "category": "AI coding assistant for VS Code",
+      "role": "Independent creator and developer",
+      "license": "Apache License 2.0 with the Commons Clause (source-available: free to read, use, modify and share, but not to sell)",
+      "summary": "A VS Code extension that reads code, plans work, edits files, runs commands, and uses MCP tools with the model and API key the developer chooses. Features: bring-your-own-key, plan mode, inline editing, optional autocomplete, a diff before every write, approval before every command, undo for recent replies, and direct connections to model providers with no Rizo account and no Rizo server. Providers include Claude, OpenAI, Gemini, Grok, DeepSeek, Qwen, Kimi, Mistral, Z.ai GLM, free models, Azure AI Foundry, and Amazon Bedrock."
+    },
+    {
+      "name": "Rizo Lang",
+      "url": "https://rizobot.com/",
+      "npm": "https://www.npmjs.com/package/rizolang",
+      "repo": "https://github.com/chaitanyaaggarwal9/rizolang",
+      "category": "Open-source programming language and compiler",
+      "role": "Independent creator and developer",
+      "license": "Apache 2.0",
+      "summary": "A declarative language that compiles short .rz specifications into a PostgreSQL database schema, a TypeScript server, and web pages, with authentication, passkeys, role-based access control, rate limiting, and audit logging built in. The language does not allow raw SQL or HTML, which removes common SQL injection and cross-site scripting mistakes. Historical figure: 983 npm package downloads during November 16-22, 2026 (downloads, not unique users or installs)."
+    },
+    {
+      "name": "AI Virtual Fitness Coach",
+      "url": "https://www.myaigymcoach.com/",
+      "category": "Previous product experience (MyEdMaster, LLC)",
+      "role": "Product Manager",
+      "summary": "0-to-1 AI fitness coaching platform across web and mobile, with computer vision, movement analysis, and personalized coaching requirements."
+    }
+  ],
+  "caseStudy": {
+    "title": "Scaling AI Products While Reducing Infrastructure Costs",
+    "summary": "Production cost went from $4,000 to $1,000 (75% lower) for a 2,000-user base by moving from AWS-based infrastructure and AWS Bedrock to Netlify (frontend), Google Cloud Run (backend), Neon PostgreSQL, and OpenRouter (AI model access), with Cloudflare Turnstile bot mitigation and PostHog plus GA4 analytics. The billing period behind these figures is not stated on this site."
+  },
+  "skills": {
+    "Product Strategy": "Product vision, technical roadmaps, PRDs, prioritization, user stories, acceptance criteria, KPIs, OKRs, product discovery, stakeholder management",
+    "AI and LLM Systems": "LLMs, AI agents, Claude, OpenAI, OpenRouter, MCP, prompt engineering, model evaluation, RLHF, SFT, computer vision, responsible AI",
+    "Cloud Infrastructure": "GCP, Cloud Run, AWS, AWS Bedrock, Netlify, Neon, PostgreSQL, serverless architecture, FinOps, capacity planning",
+    "Engineering Governance": "Git, GitHub Actions, CI/CD, rulesets, branch protection, code reviews, release management, Agile, Scrum, technical debt",
+    "Security": "OWASP-aligned practices, Cloudflare Turnstile, RBAC, authentication, passkeys, rate limiting, audit logging, AI guardrails, privacy requirements",
+    "Analytics": "PostHog, GA4, Amplitude, SQL, Power BI, DAU, MAU, funnel analysis, product metrics, cost analysis",
+    "Technical Development": "REST APIs, TypeScript, JavaScript, Python, PostgreSQL, VS Code extensions, programming language development, compiler design"
+  },
+  "education": {
+    "school": "George Washington University",
+    "degree": "Master of Science in Engineering Management (STEM)",
+    "dates": "August 2023 – May 2025",
+    "gpa": "3.80/4.00"
+  },
+  "certifications": [
+    "Certified Scrum Product Owner (CSPO)",
+    "Oracle AI Vector Certified Professional",
+    "Oracle Fusion Cloud Applications",
+    "Google Project Management",
+    "Google Data Analytics"
+  ],
+  "faq": [
+    {
+      "id": "role",
+      "q": "What is your current role?",
+      "keywords": ["current", "role", "job", "now", "today", "mety", "position", "work"],
+      "a": "I'm a Technical Product Manager at METY Foundation in Arlington, Virginia (since October 2026). I lead a 20-person cross-functional team across engineering, AI/ML, design, and QA, and own the roadmap and delivery for two AI-powered education products: METY Self-Assessment and METY Chess Coach."
+    },
+    {
+      "id": "experience",
+      "q": "Walk me through your experience.",
+      "keywords": ["experience", "background", "career", "history", "previous", "past", "resume", "myedmaster", "savax", "pka", "handshake"],
+      "a": "7+ years across product and analysis. Today: Technical Product Manager at METY Foundation (Oct 2026 – present). Before that: Product Manager at MyEdMaster, LLC (Aug 2025 – Sep 2026), an AI fitness coaching platform; AI/LLM Analyst contract at Handshake AI (Sep 2025 – Jun 2026); Product Manager at Savax Credit Solutions (Aug 2020 – Jul 2023), B2B fintech SaaS; and Business Analyst at PKA Constructions (May 2016 – Jul 2020), where I led requirements for a workforce tracking SaaS that reached 90% adoption."
+    },
+    {
+      "id": "leadership",
+      "q": "What is your leadership experience?",
+      "keywords": ["lead", "leadership", "team", "manage", "people", "cross-functional", "stakeholder"],
+      "a": "At METY Foundation I lead a 20-person cross-functional team across engineering, AI/ML, design, and QA. I set the technical roadmap, prioritize the backlog, write PRDs with API contracts and acceptance criteria, run sprint planning, and own release gates. Earlier, at MyEdMaster, I coordinated engineering, AI/ML, design, and QA on a 0-to-1 product."
+    },
+    {
+      "id": "achievements",
+      "q": "What are your key achievements?",
+      "keywords": ["achievement", "impact", "result", "metric", "numbers", "accomplish", "outcome"],
+      "a": "Cut production costs 75% at METY Foundation ($4,000 to $1,000 for a 2,000-user base). Improved team effectiveness 15% with KPI dashboards at MyEdMaster. At Savax: contributed to a 20% YoY drop in non-performing assets, +25% enterprise upsells, 30% faster onboarding, +40% NPS. At PKA Constructions: 90% adoption of a workforce SaaS and 50% lower idle labor costs."
+    },
+    {
+      "id": "cloud",
+      "q": "How did you reduce cloud costs by 75%?",
+      "keywords": ["cost", "cloud", "infrastructure", "aws", "gcp", "cloud run", "netlify", "neon", "finops", "migration", "75", "savings"],
+      "a": "At METY Foundation, production cost went from $4,000 to $1,000 for a 2,000-user base. We moved from AWS-based services and AWS Bedrock to Netlify for the frontend, Google Cloud Run for backend services, Neon PostgreSQL for the database, and OpenRouter for AI model access. I defined the migration and capacity plans using DAU, MAU, reliability, latency, cost, and technical debt. The case study section on this page has the details."
+    },
+    {
+      "id": "ai",
+      "q": "How do you use AI and automation?",
+      "keywords": ["ai", "automation", "agent", "agents", "claude", "llm", "openrouter", "guardrail", "rlhf", "model"],
+      "a": "I built Claude-powered agents to automate internal workflows at METY Foundation and moved internal AI work from API-based usage to Claude Teams to control cost. I moved the website's AI model access from AWS Bedrock to OpenRouter and defined guardrails against misuse. Before that I evaluated model outputs for RLHF and SFT workflows at Handshake AI, and I build AI developer tools of my own (Rizo)."
+    },
+    {
+      "id": "governance",
+      "q": "How do you run engineering governance?",
+      "keywords": ["governance", "github", "ci", "cd", "ci/cd", "actions", "branch", "release", "code review", "ruleset", "process"],
+      "a": "I set up branch-specific GitHub Actions workflows to cut redundant CI/CD runs, repository rulesets and branch protection, required code reviews and code audits, and a controlled release flow: feature/team branches to development, to testing, to the main production branch."
+    },
+    {
+      "id": "security",
+      "q": "What is your security experience?",
+      "keywords": ["security", "owasp", "turnstile", "privacy", "rbac", "secure", "k-12", "compliance", "access"],
+      "a": "At METY Foundation I implemented OWASP-aligned security practices and Cloudflare Turnstile bot mitigation, defined AI guardrails, and wrote privacy and access-control requirements for K-12 products. Rizo Lang is built around security too: it has no raw SQL or HTML, so common injection and XSS mistakes can't be written."
+    },
+    {
+      "id": "rizo",
+      "q": "What is Rizo?",
+      "keywords": ["rizo", "vs code", "vscode", "extension", "coding assistant", "byok"],
+      "a": "Rizo is an AI coding assistant for VS Code that I built and published on the Marketplace. You bring your own key and pick the model (Claude, OpenAI, Gemini, Grok, DeepSeek, Qwen, Kimi, Mistral, Z.ai GLM, free models, Azure, or Bedrock). It reads code, plans, edits files, runs commands, and uses MCP tools, with a diff before every write, approval before every command, and undo. No Rizo account or server. License: Apache 2.0 with the Commons Clause. rizobot.com/rizobot"
+    },
+    {
+      "id": "rizolang",
+      "q": "What is Rizo Lang?",
+      "keywords": ["rizo lang", "rizolang", "language", "compiler", ".rz", "npm", "programming"],
+      "a": "Rizo Lang is an open-source (Apache 2.0) declarative language I built. A short .rz file compiles into a PostgreSQL schema, a TypeScript server, and web pages, with authentication, passkeys, roles, rate limiting, and audit logging built in. It has no raw SQL or HTML, so SQL injection and XSS can't be written. It recorded 983 npm downloads during November 16-22, 2026 (package downloads, not users). rizobot.com"
+    },
+    {
+      "id": "education",
+      "q": "What is your education and certification?",
+      "keywords": ["education", "degree", "university", "gwu", "george washington", "master", "gpa", "certification", "certified", "cspo", "oracle", "google"],
+      "a": "M.S. in Engineering Management (STEM) from George Washington University, August 2023 – May 2025, GPA 3.80/4.00. Certifications: Certified Scrum Product Owner (CSPO), Oracle AI Vector Certified Professional, Oracle Fusion Cloud Applications, Google Project Management, and Google Data Analytics."
+    },
+    {
+      "id": "skills",
+      "q": "What are your technical skills?",
+      "keywords": ["skill", "skills", "technical", "stack", "tools", "typescript", "python", "sql", "postgres", "analytics", "posthog"],
+      "a": "Product strategy (roadmaps, PRDs, KPIs/OKRs), AI and LLM systems (agents, Claude, OpenAI, OpenRouter, MCP, model evaluation, RLHF/SFT), cloud (GCP Cloud Run, AWS, Bedrock, Netlify, Neon PostgreSQL, FinOps), engineering governance (GitHub Actions, CI/CD, branch protection, release management), security (OWASP, Turnstile, RBAC, passkeys), analytics (PostHog, GA4, Amplitude, SQL, Power BI), and hands-on development (TypeScript, JavaScript, Python, REST APIs, VS Code extensions, compiler design)."
+    },
+    {
+      "id": "contact",
+      "q": "How can I contact you?",
+      "keywords": ["contact", "email", "phone", "call", "reach", "hire", "calendly", "linkedin", "meeting", "talk"],
+      "a": "Email chaitanyaaggarwal9@gmail.com, call +1 (202) 569-7467, connect on LinkedIn (linkedin.com/in/chaitanyaagg), or book 30 minutes at calendly.com/chaitanyaaggarwal9/30min."
+    }
+  ]
+}
