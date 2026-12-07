@@ -535,26 +535,31 @@ svg[viewBox="0 0 24 24"] {
 
 .avatar-stage {
   position: relative;
-  aspect-ratio: 560 / 760;
+  aspect-ratio: 560 / 875; /* video rows 100-975: full body in every clip */
   overflow: hidden;
   background: var(--avatar-bg);
 }
 
-.avatar-poster,
+/* Video frame is 560x996; the stage shows rows 100-975. */
 .avatar-video {
   position: absolute;
-  left: 50%;
-  top: 0;
-  width: auto;
-  aspect-ratio: 560 / 996; /* clip shape; stops Safari's default 2:1 video box */
-  height: 131%; /* crop to roughly knees-up; 996/760 */
+  left: 0;
+  top: -11.43%;
+  width: 100%;
+  height: 113.83%;
   max-width: none;
-  transform: translateX(-50%);
 }
 
+/* Poster PNG is cropped tight to the figure; these values place it exactly
+ * where the figure sits in the first frame of avatar-namaste.mp4, so the
+ * hand-off from poster to video does not jump. */
 .avatar-poster {
-  height: 128%;
-  top: 2.4%;
+  position: absolute;
+  left: 23.27%;
+  top: 5.33%;
+  width: 53.43%;
+  height: 87.9%;
+  max-width: none;
 }
 
 .avatar-video {
@@ -1742,11 +1747,6 @@ svg[viewBox="0 0 24 24"] {
     grid-template-columns: 120px minmax(0, 1fr);
     width: 100%;
     max-width: 440px;
-  }
-
-  .avatar-stage {
-    aspect-ratio: auto;
-    min-height: 150px;
   }
 
   .avatar-controls {
