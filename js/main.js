@@ -13,6 +13,12 @@
     return doc.getElementById(id);
   }
 
+  /* Analytics helper: no-op if analytics.js did not load. Never pass
+   * personal data or text typed by the visitor. */
+  function track(name, params) {
+    if (typeof window.track === "function") window.track(name, params || {});
+  }
+
   /* ---------------- Footer year ---------------- */
   var yearEl = $("year");
   if (yearEl) yearEl.textContent = String(new Date().getFullYear());
@@ -35,6 +41,7 @@
     themeToggle.addEventListener("click", function () {
       var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
       applyTheme(next);
+      track("theme_change", { theme: next });
       try {
         window.localStorage.setItem("theme", next);
       } catch (e) {
@@ -131,8 +138,9 @@
       setPressed(null);
     }
 
-    function play(name) {
+    function play(name, trigger) {
       if (!GESTURES[name]) return;
+      if (trigger && trigger !== "auto") track("avatar_play", { gesture: name, trigger: trigger });
       var mine = ++token;
       playing = name;
       setPressed(name);
@@ -161,14 +169,14 @@
       btn.addEventListener("click", function () {
         var name = btn.getAttribute("data-gesture");
         if (playing === name) stop();
-        else play(name);
+        else play(name, "button");
       });
     });
 
     if (autoAllowed) {
       window.addEventListener("load", function () {
         window.setTimeout(function () {
-          if (!playing && !doc.hidden) play("namaste");
+          if (!playing && !doc.hidden) play("namaste", "auto");
         }, 600);
       });
 
@@ -177,13 +185,112 @@
           var now = Date.now();
           if (playing || now - lastWave < 8000) return;
           lastWave = now;
-          play("hi");
+          play("hi", "hover");
         });
       }
     }
 
     doc.addEventListener("visibilitychange", function () {
       if (doc.hidden && playing) stop();
+    });
+  }
+
+  /* ---------------- Cookie consent ----------------
+   * Banner shows only to visitors in a European timezone who have not chosen
+   * yet (Google's own IP-based region default keeps analytics off for the
+   * EEA, UK and Switzerland until they accept). "Cookie settings" in the
+   * footer reopens it for anyone.
+   */
+  var consent = $("consent");
+  var consentSettings = $("cookie-settings");
+
+  if (consent && window.siteConsent) {
+    var tz = "";
+    try {
+      tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+    } catch (e) {
+      tz = "";
+    }
+    if (!window.siteConsent.get() && /^(Europe|Atlantic\/(Reykjavik|Canary|Madeira|Faroe))\//.test(tz)) {
+      consent.hidden = false;
+    }
+    consent.addEventListener("click", function (e) {
+      var btn = e.target instanceof Element ? e.target.closest("[data-consent]") : null;
+      if (!btn) return;
+      window.siteConsent.set(btn.getAttribute("data-consent"));
+      consent.hidden = true;
+      if (consentSettings) consentSettings.focus();
+    });
+    if (consentSettings) {
+      consentSettings.addEventListener("click", function () {
+        consent.hidden = false;
+        var first = consent.querySelector("[data-consent]");
+        if (first) first.focus();
+      });
+    }
+  }
+
+  /* ---------------- Click tracking ----------------
+   * One delegated listener; derives the event from the link itself, so the
+   * markup needs no tracking attributes.
+   */
+  function sectionOf(el) {
+    var sec = el.closest("section[id], header, footer");
+    if (!sec) return "page";
+    if (sec.id) return sec.id;
+    return sec.tagName === "HEADER" ? "header" : "footer";
+  }
+
+  doc.addEventListener("click", function (e) {
+    var a = e.target instanceof Element ? e.target.closest("a[href]") : null;
+    if (!a) return;
+    var href = a.getAttribute("href") || "";
+    var where = sectionOf(a);
+    var label = (a.textContent || "").replace(/\s+/g, " ").trim().slice(0, 60);
+
+    if (/\.pdf($|\?)/i.test(href)) {
+      track("resume_download", { link_location: where });
+    } else if (href.indexOf("mailto:") === 0) {
+      track("contact_click", { method: "email", link_location: where });
+    } else if (href.indexOf("tel:") === 0) {
+      track("contact_click", { method: "phone", link_location: where });
+    } else if (/calendly\.com/.test(href)) {
+      track("contact_click", { method: "calendly", link_location: where });
+    } else if (/linkedin\.com/.test(href)) {
+      track("contact_click", { method: "linkedin", link_location: where });
+    } else if (a.closest(".project, .mini-card")) {
+      var card = a.closest(".project, .mini-card");
+      var h = card.querySelector("h3, h4");
+      track("project_link_click", { project: h ? h.textContent.trim() : "unknown", link_text: label });
+    } else if (/^https:\/\/github\.com\/chaitanyaaggarwal9\/?$/.test(href)) {
+      track("contact_click", { method: "github", link_location: where });
+    } else if (href.charAt(0) === "#" && href.length > 1) {
+      if (a.closest("nav")) track("nav_click", { section: href.slice(1), link_location: where });
+      else if (a.classList.contains("btn")) track("cta_click", { target: href.slice(1), link_location: where });
+    }
+  });
+
+  /* ---------------- Section views ----------------
+   * Fires once per section when its top reaches the middle of the screen
+   * (works for sections of any height): shows how far visitors read.
+   */
+  if ("IntersectionObserver" in window) {
+    var seen = {};
+    var sectionObserver = new IntersectionObserver(
+      function (entries) {
+        entries.forEach(function (entry) {
+          var id = entry.target.id;
+          if (entry.isIntersecting && !seen[id]) {
+            seen[id] = true;
+            track("section_view", { section: id });
+            sectionObserver.unobserve(entry.target);
+          }
+        });
+      },
+      { rootMargin: "0px 0px -50% 0px", threshold: 0 }
+    );
+    doc.querySelectorAll("main > section[id]").forEach(function (sec) {
+      if (sec.id !== "top") sectionObserver.observe(sec);
     });
   }
 
@@ -236,7 +343,7 @@
       b.type = "button";
       b.textContent = item.q;
       b.addEventListener("click", function () {
-        ask(item.q);
+        ask(item.q, "suggestion");
       });
       suggestions.appendChild(b);
     });
@@ -288,7 +395,10 @@
   }
 
   /* Keyword matcher over the FAQ in data/profile.json. */
+  var lastTopic = "none";
+
   function faqAnswer(question) {
+    lastTopic = "none";
     if (!profile || !Array.isArray(profile.faq)) {
       return "I couldn't load my answers just now. Please email chaitanyaaggarwal9@gmail.com.";
     }
@@ -313,7 +423,10 @@
         bestScore = score;
       }
     });
-    if (best && bestScore > 0) return best.a;
+    if (best && bestScore > 0) {
+      lastTopic = best.id;
+      return best.a;
+    }
     return "I don't have a prepared answer for that. Try one of the suggested questions, or email chaitanyaaggarwal9@gmail.com and I'll reply directly.";
   }
 
@@ -351,9 +464,10 @@
     log.setAttribute("aria-busy", String(state));
   }
 
-  function ask(raw) {
+  function ask(raw, source) {
     var question = String(raw || "").trim().slice(0, 600);
     if (!question || busy) return;
+    source = source || "typed";
     addMessage("user", question);
     input.value = "";
     autosize();
@@ -372,6 +486,7 @@
         typing.remove();
         if (res && res.status === 200 && res.data && typeof res.data.reply === "string") {
           setMode("ai");
+          track("assistant_question", { source: source, mode: "ai" });
           history.push({ role: "user", content: question }, { role: "assistant", content: res.data.reply });
           history = history.slice(-8);
           addMessage("bot", res.data.reply);
@@ -379,11 +494,13 @@
         }
         if (res && res.status === 429) {
           addMessage("bot", faqAnswer(question), "Too many questions in a short time, so this is a prepared answer.");
+          track("assistant_question", { source: source, mode: "rate_limited", topic: lastTopic });
           return;
         }
         if (res) aiAvailable = false;
         setMode("faq");
         addMessage("bot", faqAnswer(question));
+        track("assistant_question", { source: source, mode: "faq", topic: lastTopic });
       })
       .finally(function () {
         setBusy(false);
@@ -398,6 +515,7 @@
   function openPanel() {
     panel.hidden = false;
     launcher.setAttribute("aria-expanded", "true");
+    track("assistant_open");
     loadProfile();
     input.focus();
     scrollLog();
@@ -421,13 +539,13 @@
 
   form.addEventListener("submit", function (e) {
     e.preventDefault();
-    ask(input.value);
+    ask(input.value, "typed");
   });
 
   input.addEventListener("keydown", function (e) {
     if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
       e.preventDefault();
-      ask(input.value);
+      ask(input.value, "typed");
     }
   });
 

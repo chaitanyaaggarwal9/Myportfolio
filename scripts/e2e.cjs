@@ -286,6 +286,87 @@ async function main() {
     await ctx.close();
   }
 
+  /* ---------- 7a. Analytics events and consent (read from dataLayer; hits are blocked) ---------- */
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, timezoneId: "America/New_York", reducedMotion: "reduce" });
+    const page = await ctx.newPage();
+    await page.route(/google-analytics\.com|analytics\.google\.com|doubleclick\.net|www\.google\.com\/g\/collect/, (r) => r.abort());
+    await page.route("**/api/chat", (r) => r.fulfill({ status: 200, contentType: "application/json", body: '{"reply":null,"fallback":"ai_unavailable"}' }));
+    await page.goto(BASE, { waitUntil: "networkidle" });
+    const events = () => page.evaluate(() => window.dataLayer.filter((d) => d[0] === "event").map((d) => [d[1], d[2] || {}]));
+    const consents = await page.evaluate(() => window.dataLayer.filter((d) => d[0] === "consent").map((d) => [d[1], d[2]]));
+    record(consents[0][0] === "default" && consents[0][1].analytics_storage === "denied" && consents[0][1].region.includes("DE") && consents[0][1].region.includes("GB"), "consent default: analytics denied for EEA/UK region");
+    record(consents[1][1].analytics_storage === "granted" && consents[1][1].ad_storage === "denied", "consent default elsewhere: analytics granted, ads denied");
+    const order = await page.evaluate(() => window.dataLayer.findIndex((d) => d[0] === "consent") < window.dataLayer.findIndex((d) => d[0] === "config"));
+    record(order, "consent defaults queued before config");
+    record(await page.locator("#consent").isHidden(), "US timezone: no cookie banner");
+
+    /* stop navigation/downloads but let the page's own listener see the click */
+    await page.evaluate(() => document.addEventListener("click", (e) => { if (e.target.closest("a")) e.preventDefault(); }, true));
+    await page.click('.hero-actions a[download]');
+    await page.click('.hero-actions a[href="#work"]');
+    await page.click('.contact-actions a[href^="mailto:"]');
+    await page.click('.contact-actions a[href*="calendly"]');
+    await page.click('#p3-title >> xpath=ancestor::article//a[contains(@href,"marketplace")]');
+    await page.click('.nav-desktop a[href="#skills"]');
+    await page.click('[data-gesture="dance"]');
+    await page.click("#theme-toggle");
+    await page.click("#assistant-launcher");
+    await page.waitForSelector("#assistant-suggestions button");
+    await page.locator("#assistant-suggestions button").first().click();
+    await page.waitForFunction(() => document.querySelectorAll(".msg-bot:not(.msg-typing)").length >= 2);
+    await page.fill("#assistant-input", "my email is someone@example.com, what is rizo");
+    await page.keyboard.press("Enter");
+    await page.waitForFunction(() => document.querySelectorAll(".msg-bot:not(.msg-typing)").length >= 3);
+    await page.keyboard.press("Escape");
+    for (let y = 0; y < 12000; y += 600) {
+      await page.evaluate((y) => window.scrollTo(0, y), y);
+      await page.waitForTimeout(60);
+    }
+    await page.waitForTimeout(300);
+    const ev = await events();
+    const has = (name, pred) => ev.some(([n, p]) => n === name && (!pred || pred(p)));
+    record(has("resume_download", (p) => p.link_location === "top"), "event: resume_download with location");
+    record(has("cta_click", (p) => p.target === "work"), "event: cta_click Explore My Work");
+    record(has("contact_click", (p) => p.method === "email"), "event: contact_click email");
+    record(has("contact_click", (p) => p.method === "calendly"), "event: contact_click calendly");
+    record(has("project_link_click", (p) => p.project === "Rizo" && /Marketplace/.test(p.link_text)), "event: project_link_click Rizo Marketplace");
+    record(has("nav_click", (p) => p.section === "skills"), "event: nav_click skills");
+    record(has("avatar_play", (p) => p.gesture === "dance" && p.trigger === "button"), "event: avatar_play dance");
+    record(has("theme_change", (p) => p.theme === "light"), "event: theme_change");
+    record(has("assistant_open"), "event: assistant_open");
+    record(has("assistant_question", (p) => p.source === "suggestion" && p.mode === "faq" && p.topic === "role"), "event: assistant_question from suggestion with topic");
+    record(has("assistant_question", (p) => p.source === "typed" && /^[a-z]+$/.test(p.topic)), "event: assistant_question typed, topic is an id not text");
+    record(!JSON.stringify(ev).includes("example.com") && !JSON.stringify(ev).includes("my email"), "no typed text or email sent to analytics");
+    const sections = ev.filter(([n]) => n === "section_view").map(([, p]) => p.section);
+    record(["work", "case-study", "experience", "skills", "about", "contact"].every((s) => sections.includes(s)), "event: section_view for every section, including tall ones", sections.join(","));
+    record(new Set(sections).size === sections.length, "section_view fires once per section");
+    await ctx.close();
+  }
+  {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, timezoneId: "Europe/Berlin", reducedMotion: "reduce" });
+    const page = await ctx.newPage();
+    await page.route(/google-analytics\.com|analytics\.google\.com|doubleclick\.net|www\.google\.com\/g\/collect/, (r) => r.abort());
+    await page.goto(BASE, { waitUntil: "networkidle" });
+    const banner = page.locator("#consent");
+    record(await banner.isVisible(), "Europe timezone: cookie banner shown");
+    const bb = await banner.boundingBox();
+    record(bb.x >= 0 && bb.x + bb.width <= 390 && bb.y + bb.height <= 844, "banner fits a 390px screen");
+    await page.click('[data-consent="granted"]');
+    record(await banner.isHidden(), "Accept hides banner");
+    const upd = await page.evaluate(() => window.dataLayer.filter((d) => d[0] === "consent" && d[1] === "update").map((d) => d[2].analytics_storage));
+    record(upd[upd.length - 1] === "granted" && (await page.evaluate(() => localStorage.getItem("analytics-consent"))) === "granted", "Accept sends consent update and remembers it");
+    await page.reload({ waitUntil: "networkidle" });
+    record(await banner.isHidden(), "choice remembered: no banner after reload");
+    const upd2 = await page.evaluate(() => window.dataLayer.filter((d) => d[0] === "consent" && d[1] === "update").map((d) => d[2].analytics_storage));
+    record(upd2[0] === "granted", "saved choice re-applied before config on next visit");
+    await page.click("#cookie-settings");
+    record(await banner.isVisible(), "footer Cookie settings reopens banner");
+    await page.click('[data-consent="denied"]');
+    record((await page.evaluate(() => localStorage.getItem("analytics-consent"))) === "denied", "Decline stores denied");
+    await ctx.close();
+  }
+
   /* ---------- 7. Core Web Vitals (lab, local server) ---------- */
   for (const vp of [{ width: 1440, height: 900, name: "desktop" }, { width: 390, height: 844, name: "mobile" }]) {
     const { ctx, page } = await newPage(browser, { viewport: vp });
