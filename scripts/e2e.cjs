@@ -59,6 +59,10 @@ async function newPage(browser, opts) {
     const resp = await route.fetch();
     route.fulfill({ response: resp, headers: Object.assign({}, resp.headers(), SEC_HEADERS) });
   });
+  /* Never send analytics from tests: every test context would count as a
+   * new visitor in GA4 (this inflated real reports on 2026-12-07). The tag
+   * still loads, so CSP is still exercised; only the hit is dropped. */
+  await page.route(/google-analytics\.com|analytics\.google\.com|doubleclick\.net|www\.google\.com\/g\/collect/, (r) => r.abort());
   if (opts.api) await page.route("**/api/chat", opts.api);
   else await page.route("**/api/chat", (r) => r.fulfill({ status: 200, contentType: "application/json", body: '{"reply":null,"fallback":"ai_unavailable"}' }));
   if (opts.blockVideo) await page.route(/\.mp4/, (r) => r.abort());
