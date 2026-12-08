@@ -1,12 +1,11 @@
 {
   "_note": "Single source of truth for the portfolio assistant (client FAQ and /api/chat). Keep in step with index.html; scripts/check-site.mjs checks the key facts match.",
-  "updated": "2026-12-07",
+  "updated": "2026-12-08",
   "name": "Chaitanya Aggarwal",
   "headline": "Technical Product Manager specializing in AI products, cloud infrastructure, scalable SaaS platforms, and developer tools",
   "location": "Arlington, Virginia, United States",
   "contact": {
     "email": "chaitanyaaggarwal9@gmail.com",
-    "phone": "+1 (202) 569-7467",
     "linkedin": "https://linkedin.com/in/chaitanyaagg/",
     "github": "https://github.com/chaitanyaaggarwal9",
     "calendly": "https://calendly.com/chaitanyaaggarwal9/30min",
@@ -241,7 +240,7 @@
       "id": "contact",
       "q": "How can I contact you?",
       "keywords": ["contact", "email", "phone", "call", "reach", "hire", "calendly", "linkedin", "meeting", "talk"],
-      "a": "Email chaitanyaaggarwal9@gmail.com, call +1 (202) 569-7467, connect on LinkedIn (linkedin.com/in/chaitanyaagg), or book 30 minutes at calendly.com/chaitanyaaggarwal9/30min."
+      "a": "Email chaitanyaaggarwal9@gmail.com, book a 30-minute call at calendly.com/chaitanyaaggarwal9/30min, or connect on LinkedIn (linkedin.com/in/chaitanyaagg). I don't list a phone number publicly; book a call and we can talk by phone or video."
     }
   ]
 }

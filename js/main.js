@@ -252,8 +252,6 @@
       track("resume_download", { link_location: where });
     } else if (href.indexOf("mailto:") === 0) {
       track("contact_click", { method: "email", link_location: where });
-    } else if (href.indexOf("tel:") === 0) {
-      track("contact_click", { method: "phone", link_location: where });
     } else if (/calendly\.com/.test(href)) {
       track("contact_click", { method: "calendly", link_location: where });
     } else if (/linkedin\.com/.test(href)) {

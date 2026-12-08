@@ -84,9 +84,13 @@ const banned = [
   /civil[- ]engineering/i,
   /80% (cost|reduction)/i,
   /1,?600 (weekly )?(person-)?hours/i,
+  /569[-. ]?7467/,
   /\bDAU\b[^.]{0,40}2,000|2,000[^.]{0,40}\b(DAU|MAU)\b/
 ];
 for (const re of banned) check(!re.test(visible) && !re.test(JSON.stringify(profile)), "absent: " + re);
+for (const f of ["index.html", "privacy.html", "accessibility.html", "js/main.js", "api/chat.js"]) {
+  check(!/569[-. ]?7467|href="tel:/.test(read(f)), "no phone number or tel: link in " + f);
+}
 const emDash = "\u2014";
 check(!visible.includes(emDash), "no em dashes in page text");
 check(!JSON.stringify(profile).includes(emDash), "no em dashes in assistant data");
