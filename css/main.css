@@ -1446,6 +1446,7 @@ svg[viewBox="0 0 24 24"] {
 .footer-inner {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
   gap: 1rem;
 }
@@ -1961,6 +1962,77 @@ svg[viewBox="0 0 24 24"] {
 }
 
 .link-button:hover {
+  color: var(--text-primary);
+}
+
+.footer-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---------- Privacy and accessibility pages ---------- */
+.legal {
+  padding-block: 3.5rem 4rem;
+}
+
+.legal-inner {
+  max-width: calc(44rem + var(--gutter) * 2);
+  color: var(--text-secondary);
+  line-height: 1.7;
+}
+
+.legal h1 {
+  color: var(--text-primary);
+  font-size: clamp(2rem, 5vw, 2.75rem);
+}
+
+.legal-updated {
+  margin-top: 0.75rem;
+  color: var(--text-tertiary);
+  font-size: 0.875rem;
+}
+
+.legal h2 {
+  margin-top: 2.5rem;
+  margin-bottom: 0.75rem;
+  color: var(--text-primary);
+  font-size: 1.25rem;
+}
+
+.legal p + p,
+.legal p + ul,
+.legal ul + p {
+  margin-top: 0.75rem;
+}
+
+.legal ul {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.legal li + li {
+  margin-top: 0.5rem;
+}
+
+.legal a {
+  color: var(--accent-strong);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.legal a:hover {
+  color: var(--text-primary);
+}
+
+.legal code {
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.legal strong {
   color: var(--text-primary);
 }
 

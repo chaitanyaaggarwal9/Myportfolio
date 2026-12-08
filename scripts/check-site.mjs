@@ -120,5 +120,41 @@ for (const cert of profile.certifications) check(html.includes(cert), "certifica
 check(profile.experience[0].company === "METY Foundation" && profile.experience[0].current === true, "profile: METY Foundation first and current");
 check(profile.experience.filter((e) => e.current).length === 1, "profile: exactly one current role");
 
+console.log("Privacy and accessibility pages");
+const analyticsJs = read("js/analytics.js");
+const themeJs = read("js/theme.js");
+const chatJs = read("api/chat.js");
+const sitemap = read("sitemap.xml");
+for (const page of ["privacy.html", "accessibility.html"]) {
+  check(existsExact(page), page + " exists");
+  const p = read(page);
+  check((p.match(/<h1[\s>]/g) || []).length === 1, page + ": exactly one <h1>");
+  const pids = [...p.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
+  check(pids.length === new Set(pids).size, page + ": no duplicate ids");
+  check([...p.matchAll(/href="#([^"]+)"/g)].every((m) => pids.includes(m[1])), page + ": every #anchor has a target");
+  check([...p.matchAll(/<script(?![^>]*\bsrc=)([^>]*)>/g)].length === 0, page + ": no inline <script>");
+  check(!/\sstyle="/.test(p) && !/\son[a-z]+="/i.test(p), page + ": no inline styles or handlers");
+  check([...p.matchAll(/<a\b[^>]*target="_blank"[^>]*>/g)].every((m) => /rel="[^"]*noopener/.test(m[0])), page + ": target=_blank links have rel=noopener");
+  const prefs = [...p.matchAll(/(?:src|href)="([^"#?:]+)(?:\?[^"]*)?"/g)].map((m) => m[1]).filter((r) => r !== "./");
+  const pbroken = prefs.filter((r) => !existsExact(r));
+  check(pbroken.length === 0, page + ": local references resolve" + (pbroken.length ? ": " + pbroken.join(", ") : ""));
+  check(!p.replace(/<[^>]+>/g, " ").includes(emDash), page + ": no em dashes");
+  check(/id="cookie-settings"/.test(p) && /id="consent"/.test(p), page + ": cookie settings work here");
+  check(sitemap.includes("https://chaitanyaaggarwal.com/" + page), page + " listed in sitemap.xml");
+}
+for (const page of ["index.html", "privacy.html", "accessibility.html"]) {
+  const p = read(page);
+  check(/href="privacy\.html"/.test(p) && /href="accessibility\.html"/.test(p), page + ": footer links to privacy and accessibility");
+}
+const privacy = read("privacy.html");
+const gaId = (analyticsJs.match(/G-([A-Z0-9]+)/) || [])[1];
+check(!!gaId && privacy.includes("_ga_" + gaId), "privacy names the GA cookie for the configured property (G-" + gaId + ")");
+check(/"analytics-consent"/.test(analyticsJs) && privacy.includes("<code>analytics-consent</code>"), "privacy names the consent storage key used in analytics.js");
+check(/getItem\("theme"\)/.test(themeJs) && privacy.includes("<code>theme</code>"), "privacy names the theme storage key used in theme.js");
+check(/ad_storage: "denied"/.test(analyticsJs) && /Advertising features are turned off/.test(privacy), "privacy: ads off matches analytics.js");
+const logged = [...chatJs.matchAll(/console\.\w+\(([^)]*)\)/g)].map((m) => m[1]);
+check(logged.every((a) => !/messages|question|content|body|ip\b/i.test(a)), "privacy: chat server logs no visitor text or IP (" + logged.length + " log calls)");
+check(/function sweep\(/.test(chatJs) && /hits\.delete\(ip\)/.test(chatJs), "privacy: chat rate limiter deletes old IP entries");
+
 console.log(failures ? "\n" + failures + " check(s) failed" : "\nAll checks passed");
 process.exit(failures ? 1 : 0);

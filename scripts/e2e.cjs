@@ -54,7 +54,7 @@ async function newPage(browser, opts) {
   page.on("request", (r) => {
     if (/\.mp4/.test(r.url())) media.push(r.url().split("/").pop());
   });
-  await page.route(/\/(index\.html)?(\?.*)?$/, async (route) => {
+  await page.route(/\/([a-z-]+\.html)?(\?.*)?$/, async (route) => {
     if (route.request().resourceType() !== "document") return route.continue();
     const resp = await route.fetch();
     route.fulfill({ response: resp, headers: Object.assign({}, resp.headers(), SEC_HEADERS) });
@@ -365,6 +365,62 @@ async function main() {
     await page.click('[data-consent="denied"]');
     record((await page.evaluate(() => localStorage.getItem("analytics-consent"))) === "denied", "Decline stores denied");
     await ctx.close();
+  }
+
+  /* ---------- 8. Privacy and accessibility pages ---------- */
+  console.log("\n8. Privacy and accessibility pages");
+  const AXE = process.env.AXE || "";
+  for (const file of ["privacy.html", "accessibility.html"]) {
+    for (const vp of [{ name: "320", viewport: { width: 320, height: 700 }, isMobile: true }, { name: "1440", viewport: { width: 1440, height: 900 } }]) {
+      const { ctx, page, errors, csp } = await newPage(browser, { viewport: vp.viewport, isMobile: vp.isMobile, reducedMotion: "reduce" });
+      const label = file + " @" + vp.name;
+      const resp = await page.goto(BASE + file, { waitUntil: "load" });
+      record(resp && resp.status() === 200, label + ": loads (200)");
+      const info = await page.evaluate(() => ({
+        h1: document.querySelector("h1") && document.querySelector("h1").textContent.trim(),
+        overflow: document.documentElement.scrollWidth - window.innerWidth,
+        current: (document.querySelector('.site-footer [aria-current="page"]') || {}).getAttribute
+          ? document.querySelector('.site-footer [aria-current="page"]').getAttribute("href")
+          : null,
+        brandHref: document.querySelector(".brand").getAttribute("href")
+      }));
+      record(!!info.h1, label + ": has heading", info.h1);
+      record(info.overflow <= 0, label + ": no horizontal overflow", info.overflow + "px");
+      record(info.current === file, label + ": footer marks this page current");
+      record(info.brandHref === "./", label + ": brand links home");
+
+      /* theme toggle */
+      const before = await page.getAttribute("html", "data-theme");
+      await page.click("#theme-toggle");
+      const after = await page.getAttribute("html", "data-theme");
+      record(before !== after, label + ": theme toggle works", before + " -> " + after);
+
+      /* cookie settings reopen the banner; Decline saves the choice and returns focus */
+      await page.click("#cookie-settings");
+      const shown = await page.isVisible("#consent");
+      const focused = await page.evaluate(() => document.activeElement && document.activeElement.getAttribute("data-consent"));
+      record(shown && focused === "granted", label + ": Cookie settings opens banner with focus on Accept");
+      await page.click('#consent [data-consent="denied"]');
+      const st = await page.evaluate(() => ({ hidden: document.getElementById("consent").hidden, saved: localStorage.getItem("analytics-consent"), focus: document.activeElement && document.activeElement.id }));
+      record(st.hidden && st.saved === "denied" && st.focus === "cookie-settings", label + ": Decline saves choice and returns focus", JSON.stringify(st));
+
+      /* checked before axe: axe's own stylesheet fetch is (correctly) blocked by connect-src */
+      record(errors.length === 0, label + ": no console errors", errors.join(" | "));
+      record(csp.length === 0, label + ": no CSP violations", csp.join(" | "));
+      if (AXE) {
+        await page.evaluate(fs.readFileSync(AXE, "utf8")); /* runs outside the CSP, like DevTools */
+        for (const theme of ["dark", "light"]) {
+          await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), theme);
+          const v = await page.evaluate(async () => {
+            const r = await window.axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"] });
+            return r.violations.map((x) => x.id + "(" + x.nodes.length + ")");
+          });
+          record(v.length === 0, label + ": axe 0 violations, " + theme + " theme", v.join(", "));
+        }
+      }
+      if (SHOTS) await page.screenshot({ path: path.join(SHOTS, file.replace(".html", "") + "-" + vp.name + ".png"), fullPage: true });
+      await ctx.close();
+    }
   }
 
   /* ---------- 7. Core Web Vitals (lab, local server) ---------- */

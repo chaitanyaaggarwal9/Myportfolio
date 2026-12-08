@@ -224,6 +224,20 @@ test("www origin and Vercel preview origin are allowed", async () => {
   delete process.env.VERCEL_URL;
 });
 
+test("rate limiter forgets an IP address after its day window", async () => {
+  const { rateLimited, hits } = require("../api/chat.js")._internal;
+  hits.clear();
+  const t0 = Date.now() + 10 * 24 * 3600 * 1000;
+  assert.equal(rateLimited("203.0.113.7", t0), false);
+  assert.ok(hits.has("203.0.113.7"));
+  rateLimited("198.51.100.1", t0 + 23 * 3600 * 1000);
+  assert.ok(hits.has("203.0.113.7"), "kept within the day");
+  rateLimited("198.51.100.1", t0 + 24 * 3600 * 1000 + 61 * 1000);
+  assert.ok(!hits.has("203.0.113.7"), "deleted after the day");
+  assert.ok(hits.has("198.51.100.1"));
+  hits.clear();
+});
+
 (async () => {
   let failed = 0;
   for (const t of tests) {

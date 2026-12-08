@@ -8,6 +8,8 @@ Static HTML, CSS, and JavaScript with no framework and no build step, plus one s
 
 ```text
 index.html                 The whole page: hero, work, case study, experience, skills, about, contact, assistant
+privacy.html               Privacy policy (Google Analytics, assistant, contact, choices)
+accessibility.html         Accessibility statement (WCAG 2.2 AA goal, testing, known limits)
 css/main.css               Design system (dark-first tokens + light theme), layout, responsive rules
 js/theme.js                Runs in <head> before paint: applies saved theme (dark by default)
 js/analytics.js            Google Analytics 4 config (G-TGH0EWDTE4), kept out of inline script for CSP
@@ -30,6 +32,8 @@ Paths are case-sensitive on Vercel. The image and video folder is `Public/` with
 ## Editing content
 
 Text on the page lives in `index.html`. The assistant answers from `data/profile.json`. When a fact changes (a date, a metric, a role), update **both**, then run `node scripts/check-site.mjs`: it fails if the page and the assistant data disagree on key facts, if a removed phrase comes back, or if an asset path is wrong.
+
+`privacy.html` describes what the code does. If you add a tracker, a cookie, a new analytics event type, a third-party service, or change what `api/chat.js` stores or logs, update the privacy policy and its "Last updated" date in the same change. `check-site.mjs` verifies the GA cookie name, storage keys, ad settings and chat logging against the code.
 
 When you change CSS or JS, bump the `?v=` value on their tags in `index.html` so returning visitors get the new file.
 

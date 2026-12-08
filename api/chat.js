@@ -29,12 +29,24 @@ const UPSTREAM_TIMEOUT_MS = 20000;
 const WINDOW_MS = 60 * 1000;
 const PER_MINUTE = 8;
 const PER_DAY = 60;
+const DAY_MS = 24 * 60 * 60 * 1000;
 const hits = new Map();
+let lastSweep = 0;
 
-function rateLimited(ip) {
-  const now = Date.now();
+/* Forget IP addresses whose day window has ended (the privacy policy says
+ * they are held in memory for up to a day). Runs at most once a minute. */
+function sweep(now) {
+  if (now - lastSweep < WINDOW_MS) return;
+  lastSweep = now;
+  for (const [ip, rec] of hits) {
+    if (now - rec.dayStart > DAY_MS) hits.delete(ip);
+  }
+}
+
+function rateLimited(ip, now = Date.now()) {
+  sweep(now);
   const rec = hits.get(ip) || { minute: [], dayStart: now, day: 0 };
-  if (now - rec.dayStart > 24 * 60 * 60 * 1000) {
+  if (now - rec.dayStart > DAY_MS) {
     rec.dayStart = now;
     rec.day = 0;
   }
@@ -204,4 +216,4 @@ module.exports = async function handler(req, res) {
 };
 
 /* Exposed for local tests only. */
-module.exports._internal = { validate, clean, rateLimited, allowedOrigins, systemPrompt };
+module.exports._internal = { validate, clean, rateLimited, allowedOrigins, systemPrompt, hits };
